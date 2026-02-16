@@ -17,46 +17,79 @@ let playerIndex = 0;
 let playing = false;
 let impossibleMode = false;
 let surviveTimer = null;
+let gameStarted = false;
 
-document.addEventListener("click", () => {
+//////////////////////////////////////////////////
+// USER ACTIVATION FIX
+//////////////////////////////////////////////////
+
+document.addEventListener("click", startExperience, { once: true });
+
+function startExperience() {
+    if (gameStarted) return;
+    gameStarted = true;
+
     music.play();
-}, { once: true });
+
+    // ensure voices are loaded
+    speechSynthesis.getVoices();
+
+    playDialogue(introLines);
+}
+
+//////////////////////////////////////////////////
+// TTS (more robotic & stable)
+//////////////////////////////////////////////////
 
 function speak(text) {
+    speechSynthesis.cancel(); // prevent stacking
+
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "es-ES";
-    utterance.rate = 0.85;
-    utterance.pitch = 0.5;
+    utterance.rate = 0.82;
+    utterance.pitch = 0.4;
     utterance.volume = 1;
 
     const voices = speechSynthesis.getVoices();
 
-    // Try to find a more robotic voice
     const robotic = voices.find(v =>
         v.name.toLowerCase().includes("microsoft") ||
+        v.name.toLowerCase().includes("robot") ||
         v.name.toLowerCase().includes("desktop")
     );
 
-    if (robotic) {
-        utterance.voice = robotic;
-    }
+    if (robotic) utterance.voice = robotic;
 
     speechSynthesis.speak(utterance);
     return utterance;
 }
 
+//////////////////////////////////////////////////
+// TEXT
+//////////////////////////////////////////////////
 
-function showText(text, callback) {
+function showText(text) {
+    dialogue.style.opacity = "0";
     dialogue.textContent = text;
 
-    if (callback) callback();
+    setTimeout(() => {
+        dialogue.style.opacity = "1";
+    }, 50);
 }
 
+//////////////////////////////////////////////////
+// AUDIO
+//////////////////////////////////////////////////
 
 function playSound(src) {
     const s = new Audio(src);
+    s.currentTime = 0;
     s.play();
 }
+
+//////////////////////////////////////////////////
+// SIMON GAME
+//////////////////////////////////////////////////
 
 function startSimon() {
     dialogue.style.display = "none";
@@ -67,8 +100,11 @@ function startSimon() {
 
 function nextWave() {
     waveText.textContent = "ONDA " + wave;
+    waveText.style.color = "white";
+
     sequence = [];
     playerIndex = 0;
+    impossibleMode = false;
 
     let length = wave + 2;
 
@@ -83,12 +119,12 @@ function playSequence() {
     playing = true;
     let i = 0;
 
-    let speed = 700 - wave * 100;
-    if (speed < 200) speed = 200;
+    let speed = 700 - wave * 120;
+    if (speed < 180) speed = 180;
 
     if (wave === 5) {
         impossibleMode = true;
-        speed = 80; // extremely fast
+        speed = 70; // brutally fast
     }
 
     const interval = setInterval(() => {
@@ -112,8 +148,13 @@ function playSequence() {
     }, speed);
 }
 
+//////////////////////////////////////////////////
+// PLAYER INPUT
+//////////////////////////////////////////////////
+
 buttons.forEach(btn => {
     btn.addEventListener("click", () => {
+
         if (playing) return;
 
         const id = parseInt(btn.dataset.id);
@@ -126,28 +167,37 @@ buttons.forEach(btn => {
 
         if (id === sequence[playerIndex]) {
             playerIndex++;
+
             if (playerIndex >= sequence.length) {
                 wave++;
+
                 if (wave > 5) return;
+
                 setTimeout(nextWave, 800);
             }
+
         } else {
             fail();
         }
     });
 });
 
+//////////////////////////////////////////////////
+// FAIL
+//////////////////////////////////////////////////
+
 function fail() {
+
     const errorAudio = new Audio(beepError);
     errorAudio.play();
 
     buttons.forEach(btn => btn.disabled = true);
 
     document.body.style.backgroundColor = "#400";
-    
+
     setTimeout(() => {
         document.body.style.backgroundColor = "#000";
-    }, 150);
+    }, 120);
 
     errorAudio.onended = () => {
         document.body.style.transition = "opacity 0.8s ease";
@@ -159,7 +209,9 @@ function fail() {
     };
 }
 
-
+//////////////////////////////////////////////////
+// IMPOSSIBLE PHASE
+//////////////////////////////////////////////////
 
 function startImpossiblePhase() {
     waveText.textContent = "ONDA 5";
@@ -167,16 +219,25 @@ function startImpossiblePhase() {
 
     surviveTimer = setTimeout(() => {
         win();
-    }, 10000);
+    }, 20000); // 20 seconds like you intended
 }
+
+//////////////////////////////////////////////////
+// WIN
+//////////////////////////////////////////////////
 
 function win() {
     simon.style.display = "none";
     waveText.style.opacity = "0";
     dialogue.style.display = "block";
-    dialogue.textContent = "ENTENDISTE.";
+
+    showText("ENTENDISTE.");
     speak("Entendiste.");
 }
+
+//////////////////////////////////////////////////
+// INTRO DIALOGUE
+//////////////////////////////////////////////////
 
 const introLines = [
     "Has llegado demasiado lejos.",
@@ -194,15 +255,12 @@ function playDialogue(lines, index = 0) {
 
     const text = lines[index];
 
-    showText(text); // or typeText if you prefer
-
+    showText(text);
     const utter = speak(text);
 
     utter.onend = () => {
         setTimeout(() => {
             playDialogue(lines, index + 1);
-        }, 800); // pause between sentences
+        }, 800);
     };
 }
-
-playDialogue(introLines);
