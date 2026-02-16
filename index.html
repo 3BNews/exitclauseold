@@ -27,6 +27,26 @@ body.idle {
     animation: idlePulse 6s infinite;
 }
 
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
+body::before {
+    background: rgba(255,0,0,0.03);
+    transform: translateX(-1px);
+}
+
+body::after {
+    background: rgba(0,0,255,0.03);
+    transform: translateX(1px);
+}
+
+
 @keyframes idlePulse {
     0% { background-color: #000; }
     50% { background-color: #050505; }
@@ -93,10 +113,84 @@ input::placeholder {
 .show {
     opacity: 1;
 }
+
+/* ===== VHS BASE OVERLAY ===== */
+
+.vhs-overlay {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: hidden;
+}
+
+/* Scanlines */
+.scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 1px,
+        transparent 2px,
+        transparent 4px
+    );
+    animation: scanMove 8s linear infinite;
+}
+
+@keyframes scanMove {
+    from { transform: translateY(0); }
+    to { transform: translateY(4px); }
+}
+
+/* Noise layer */
+.noise {
+    position: absolute;
+    inset: 0;
+    background-image: url("https://grainy-gradients.vercel.app/noise.svg");
+    opacity: 0.07;
+    animation: noiseFlicker 0.2s infinite;
+}
+
+@keyframes noiseFlicker {
+    0% { opacity: 0.05; }
+    50% { opacity: 0.08; }
+    100% { opacity: 0.05; }
+}
+
+/* Vignette (dark edges) */
+.vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center,
+        transparent 55%,
+        rgba(0,0,0,0.6) 100%);
+}
+
+/* Subtle flicker */
+body {
+    animation: screenFlicker 6s infinite;
+}
+
+@keyframes screenFlicker {
+    0% { filter: brightness(1); }
+    5% { filter: brightness(1.02); }
+    10% { filter: brightness(0.98); }
+    100% { filter: brightness(1); }
+}
+    
+    
 </style>
 </head>
 <body class="idle">
 
+<div class="vhs-overlay">
+    <div class="scanlines"></div>
+    <div class="noise"></div>
+    <div class="vignette"></div>
+</div>
+
+    
 <div class="container">
     <input id="codeInput" maxlength="6" placeholder="______" autofocus>
     <div id="message" class="message">ACCESS GRANTED</div>
@@ -200,3 +294,4 @@ input.addEventListener("input", () => {
 
 </body>
 </html>
+
