@@ -3,13 +3,29 @@ const simon = document.getElementById("simon");
 const buttons = document.querySelectorAll(".simon-btn");
 const waveText = document.getElementById("waveText");
 
+//////////////////////////////////////////////////
+// AUDIO
+//////////////////////////////////////////////////
+
 const music = new Audio("sfx/musicpt2.mp3");
 music.loop = true;
 music.volume = 0.4;
 
+const musicWin = new Audio("sfx/musicpt2.5.mp3");
+musicWin.loop = true;
+musicWin.volume = 0;
+
+const staticNoise = new Audio("sfx/static.mp3");
+staticNoise.loop = true;
+staticNoise.volume = 0;
+
 const beepMachine = "sfx/beepmachine.mp3";
 const beepPlayer = "sfx/beepplayer.mp3";
 const beepError = "sfx/beeperror.mp3";
+
+//////////////////////////////////////////////////
+// STATE
+//////////////////////////////////////////////////
 
 let wave = 1;
 let sequence = [];
@@ -20,7 +36,7 @@ let surviveTimer = null;
 let gameStarted = false;
 
 //////////////////////////////////////////////////
-// USER ACTIVATION FIX
+// USER ACTIVATION
 //////////////////////////////////////////////////
 
 document.addEventListener("click", startExperience, { once: true });
@@ -30,65 +46,60 @@ function startExperience() {
     gameStarted = true;
 
     music.play();
-
-    // ensure voices are loaded
     speechSynthesis.getVoices();
 
     playDialogue(introLines);
 }
 
 //////////////////////////////////////////////////
-// TTS (more robotic & stable)
+// AUDIO HELPERS
 //////////////////////////////////////////////////
 
-speechSynthesis.onvoiceschanged = () => {
-    const voices = speechSynthesis.getVoices();
-    console.log("Available voices:");
-    voices.forEach(v => {
-        console.log(v.name, "-", v.lang);
-    });
-};
-
-
-function speak(text) {
-    speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "es-ES";
-    utterance.rate = 0.82;
-    utterance.pitch = 0.35;
-    utterance.volume = 1;
-
-    const voices = speechSynthesis.getVoices();
-
-    // Priority list (most robotic first)
-    const preferredVoices = [
-        "Microsoft Helena",
-        "Microsoft Sabina",
-        "Microsoft Laura",
-        "Google español"
-    ];
-
-    let selectedVoice = null;
-
-    for (let name of preferredVoices) {
-        selectedVoice = voices.find(v => v.name.includes(name));
-        if (selectedVoice) break;
-    }
-
-    // Fallback: any Spanish voice
-    if (!selectedVoice) {
-        selectedVoice = voices.find(v => v.lang.startsWith("es"));
-    }
-
-    if (selectedVoice) {
-        utterance.voice = selectedVoice;
-    }
-
-    speechSynthesis.speak(utterance);
-    return utterance;
+function playSound(src) {
+    const s = new Audio(src);
+    s.currentTime = 0;
+    s.play();
 }
 
+function fadeAudio(audio, target, duration) {
+    const stepTime = 50;
+    const steps = duration / stepTime;
+    const volumeStep = (target - audio.volume) / steps;
+
+    const fade = setInterval(() => {
+        audio.volume += volumeStep;
+
+        if (
+            (volumeStep > 0 && audio.volume >= target) ||
+            (volumeStep < 0 && audio.volume <= target)
+        ) {
+            audio.volume = target;
+            clearInterval(fade);
+        }
+    }, stepTime);
+}
+
+//////////////////////////////////////////////////
+// TTS
+//////////////////////////////////////////////////
+
+function speak(text, rate = 0.82, pitch = 0.35) {
+
+    speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "es-ES";
+    utter.rate = rate;
+    utter.pitch = pitch;
+    utter.volume = 1;
+
+    const voices = speechSynthesis.getVoices();
+    const spanish = voices.find(v => v.lang.startsWith("es"));
+    if (spanish) utter.voice = spanish;
+
+    speechSynthesis.speak(utter);
+    return utter;
+}
 
 //////////////////////////////////////////////////
 // TEXT
@@ -103,14 +114,19 @@ function showText(text) {
     }, 50);
 }
 
-//////////////////////////////////////////////////
-// AUDIO
-//////////////////////////////////////////////////
+function typeSlow(text, speed = 180) {
+    dialogue.textContent = "";
+    let i = 0;
 
-function playSound(src) {
-    const s = new Audio(src);
-    s.currentTime = 0;
-    s.play();
+    const interval = setInterval(() => {
+        dialogue.textContent += text[i];
+        i++;
+
+        if (i >= text.length) {
+            clearInterval(interval);
+        }
+
+    }, speed);
 }
 
 //////////////////////////////////////////////////
@@ -150,7 +166,7 @@ function playSequence() {
 
     if (wave === 5) {
         impossibleMode = true;
-        speed = 70; // brutally fast
+        speed = 70;
     }
 
     const interval = setInterval(() => {
@@ -196,9 +212,7 @@ buttons.forEach(btn => {
 
             if (playerIndex >= sequence.length) {
                 wave++;
-
                 if (wave > 5) return;
-
                 setTimeout(nextWave, 800);
             }
 
@@ -229,9 +243,7 @@ function fail() {
         document.body.style.transition = "opacity 0.8s ease";
         document.body.style.opacity = "0";
 
-        setTimeout(() => {
-            location.reload();
-        }, 800);
+        setTimeout(() => location.reload(), 800);
     };
 }
 
@@ -245,24 +257,103 @@ function startImpossiblePhase() {
 
     surviveTimer = setTimeout(() => {
         win();
-    }, 20000); // 20 seconds like you intended
+    }, 20000);
 }
 
 //////////////////////////////////////////////////
-// WIN
+// WIN SEQUENCE
 //////////////////////////////////////////////////
 
 function win() {
+
     simon.style.display = "none";
     waveText.style.opacity = "0";
     dialogue.style.display = "block";
 
     showText("ENTENDISTE.");
     speak("Entendiste.");
+
+    fadeAudio(music, 0, 4000);
+
+    setTimeout(() => {
+        music.pause();
+
+        musicWin.play();
+        fadeAudio(musicWin, 0.5, 5000);
+
+        setTimeout(startPoemSequence, 5000);
+
+    }, 4500);
 }
 
 //////////////////////////////////////////////////
-// INTRO DIALOGUE
+// POEM
+//////////////////////////////////////////////////
+
+const poemLines = [
+    "Éramos dos bajo la carpa agrietada.",
+    "Dos máscaras, una sonrisa compartida.",
+    "Él hacía reír al público.",
+    "Yo escuchaba ecos que nadie más oía.",
+    "El circo giraba, y mi mente también.",
+    "Las luces brillaban, pero algo se quebraba.",
+    "Una noche crucé una puerta sin telón.",
+    "Un presentador me esperaba tras bastidores.",
+    "Dijo que el espectáculo nunca termina.",
+    "Sentí la aguja como un aplauso helado.",
+    "Y ahora..."
+];
+
+function startPoemSequence(index = 0) {
+
+    if (index >= poemLines.length) {
+        startFinalLine();
+        return;
+    }
+
+    const text = poemLines[index];
+    showText(text);
+
+    const utter = speak(text, 0.65, 0.25);
+
+    utter.onend = () => {
+        setTimeout(() => {
+            startPoemSequence(index + 1);
+        }, 1200);
+    };
+}
+
+//////////////////////////////////////////////////
+// FINAL BREAK
+//////////////////////////////////////////////////
+
+function startFinalLine() {
+
+    const finalLine = "¿Por qué no puedo sentir mi cuerpo...";
+
+    staticNoise.play();
+    fadeAudio(staticNoise, 0.6, 6000);
+
+    typeSlow(finalLine, 200);
+
+    const utter = speak(finalLine, 0.5, 0.35);
+
+    setTimeout(() => {
+        dialogue.textContent = finalLine;
+    }, 4000);
+
+    setTimeout(() => {
+
+        speechSynthesis.cancel();
+        musicWin.pause();
+
+        dialogue.style.opacity = "0";
+
+    }, 6000);
+}
+
+//////////////////////////////////////////////////
+// INTRO
 //////////////////////////////////////////////////
 
 const introLines = [
