@@ -340,7 +340,7 @@ function startFinalLine() {
 
     setTimeout(() => {
         dialogue.textContent = finalLine;
-    }, 4000);
+    }, 3000);
 
     setTimeout(() => {
 
@@ -349,7 +349,7 @@ function startFinalLine() {
 
         dialogue.style.opacity = "0";
 
-    }, 6000);
+    }, 3000);
 }
 
 //////////////////////////////////////////////////
