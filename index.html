@@ -5,58 +5,64 @@
 <title>///</title>
 
 <style>
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: "Courier New", monospace;
-    }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Courier New", monospace;
+}
 
-    body {
-        background: #000;
-        height: 100vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        transition: background 0.25s ease;
-        overflow: hidden;
-    }
+body {
+    background: #000;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    animation: idlePulse 6s infinite;
+    transition: background 0.15s linear;
+}
 
-    .container {
-        text-align: center;
-    }
+@keyframes idlePulse {
+    0% { background-color: #000; }
+    50% { background-color: #050505; }
+    100% { background-color: #000; }
+}
 
-    input {
-        background: transparent;
-        border: none;
-        outline: none;
-        color: white;
-        font-size: 4rem;
-        text-align: center;
-        letter-spacing: 1rem;
-        width: 420px;
-        text-transform: uppercase;
-        caret-color: white;
-    }
+.container {
+    text-align: center;
+}
 
-    input::placeholder {
-        color: #222;
-        letter-spacing: 1rem;
-    }
+input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 4rem;
+    text-align: center;
+    letter-spacing: 1rem;
+    width: 420px;
+    text-transform: uppercase;
+    caret-color: white;
+}
 
-    .message {
-        margin-top: 30px;
-        font-size: 1.2rem;
-        letter-spacing: 4px;
-        opacity: 0;
-        transition: opacity 0.5s ease;
-    }
+input::placeholder {
+    color: #111;
+    letter-spacing: 1rem;
+}
 
-    .win {
-        color: #00ff88;
-        opacity: 1;
-    }
+.message {
+    margin-top: 30px;
+    font-size: 1.2rem;
+    letter-spacing: 4px;
+    opacity: 0;
+    transition: opacity 1s ease;
+    color: #00ff88;
+}
 
+.show {
+    opacity: 1;
+}
 </style>
 </head>
 <body>
@@ -67,30 +73,97 @@
 </div>
 
 <script>
-    const correctCode = "OBLIVX";
-    const input = document.getElementById("codeInput");
-    const body = document.body;
-    const message = document.getElementById("message");
+const correctCode = "NYXORA";
 
-    input.addEventListener("input", () => {
-        input.value = input.value.replace(/[^a-zA-Z]/g, "").toUpperCase();
+const input = document.getElementById("codeInput");
+const body = document.body;
+const message = document.getElementById("message");
 
-        if (input.value.length === 6) {
-            if (input.value === correctCode) {
-                message.classList.add("win");
-                input.disabled = true;
-            } else {
-                // Flash red
-                body.style.background = "#3a0000";
+// Audio
+const music = new Audio("sfx/music.mp3");
+const typeSound = new Audio("sfx/type.mp3");
+const errorSound = new Audio("sfx/error.mp3");
+const grantedSound = new Audio("sfx/accessgranted.mp3");
 
-                setTimeout(() => {
-                    body.style.background = "#000";
-                }, 150);
+music.loop = true;
+music.volume = 0.4;
 
-                input.value = "";
-            }
+// Browsers require interaction before autoplay
+document.addEventListener("click", () => {
+    music.play();
+}, { once: true });
+
+function fadeOutMusic() {
+    let fade = setInterval(() => {
+        if (music.volume > 0.02) {
+            music.volume -= 0.02;
+        } else {
+            music.pause();
+            clearInterval(fade);
         }
-    });
+    }, 100);
+}
+
+async function downloadHiddenFile() {
+    try {
+        const response = await fetch("hidden/payload.txt");
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "payload.txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        console.error("File not found.");
+    }
+}
+
+input.addEventListener("input", () => {
+    input.value = input.value.replace(/[^a-zA-Z]/g, "").toUpperCase();
+
+    if (input.value.length <= 6) {
+        typeSound.currentTime = 0;
+        typeSound.play();
+    }
+
+    if (input.value.length === 6) {
+        if (input.value === correctCode) {
+
+            grantedSound.play();
+            fadeOutMusic();
+
+            message.classList.add("show");
+            input.disabled = true;
+
+            setTimeout(() => {
+                downloadHiddenFile();
+            }, 1500);
+
+        } else {
+
+            errorSound.play();
+
+            // Music distortion effect
+            music.playbackRate = 0.85;
+            setTimeout(() => {
+                music.playbackRate = 1;
+            }, 400);
+
+            body.style.background = "#5a0000";
+
+            setTimeout(() => {
+                body.style.background = "#000";
+            }, 180);
+
+            input.value = "";
+        }
+    }
+});
 </script>
 
 </body>
