@@ -19,6 +19,23 @@ function playSound(src, volume = 1) {
     s.play();
 }
 
+function speak(text, rate = 0.9, pitch = 0.8) {
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.rate = rate;   // speed (0.1 – 10)
+    utterance.pitch = pitch; // tone (0 – 2)
+    utterance.volume = 1;
+
+    // Optional: choose a specific voice
+    const voices = speechSynthesis.getVoices();
+    if (voices.length > 0) {
+        utterance.voice = voices.find(v => v.name.includes("Google")) || voices[0];
+    }
+
+    speechSynthesis.speak(utterance);
+}
+
+
 function fadeOutMusic() {
     let fade = setInterval(() => {
         if (music.volume > 0.02) {
@@ -65,15 +82,27 @@ input.addEventListener("input", () => {
     if (input.value.length === 6) {
         if (input.value === correctCode) {
 
-            playSound("sfx/accessgranted.mp3", 1);
-            fadeOutMusic();
+    playSound("sfx/accessgranted.mp3", 1);
+    fadeOutMusic();
 
-            message.classList.add("show");
-            input.disabled = true;
+    message.classList.add("show");
+    input.disabled = true;
 
-            setTimeout(() => {
-                downloadHiddenFile();
-            }, 1500);
+    setTimeout(() => {
+        downloadHiddenFile();
+    }, 1200);
+
+    // Dramatic delay before transition
+    setTimeout(() => {
+        document.body.style.transition = "opacity 2s ease";
+        document.body.style.opacity = "0";
+    }, 2500);
+
+    // Redirect to pt2
+    setTimeout(() => {
+        window.location.href = "pt2.html";
+    }, 4500);
+
 
         } else {
 

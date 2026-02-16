@@ -160,3 +160,48 @@ input::placeholder {
         transparent 55%,
         rgba(0,0,0,0.6) 100%);
 }
+
+.center-text {
+    position: absolute;
+    color: white;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    text-align: center;
+    max-width: 70%;
+    z-index: 10;
+}
+
+.wave-text {
+    position: absolute;
+    top: 15%;
+    color: #888;
+    font-size: 1rem;
+    letter-spacing: 4px;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.simon-container {
+    position: absolute;
+    display: grid;
+    grid-template-columns: repeat(2, 150px);
+    grid-template-rows: repeat(2, 150px);
+    gap: 20px;
+    z-index: 10;
+}
+
+.simon-btn {
+    background: #111;
+    border: 2px solid #333;
+    cursor: pointer;
+    transition: background 0.1s ease, transform 0.05s ease;
+}
+
+.simon-btn.active {
+    background: white;
+}
+
+.simon-btn:active {
+    transform: scale(0.95);
+}
