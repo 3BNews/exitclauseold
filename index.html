@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>///</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Courier New", monospace;
+    }
+
+    body {
+        background: #000;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background 0.25s ease;
+        overflow: hidden;
+    }
+
+    .container {
+        text-align: center;
+    }
+
+    input {
+        background: transparent;
+        border: none;
+        outline: none;
+        color: white;
+        font-size: 4rem;
+        text-align: center;
+        letter-spacing: 1rem;
+        width: 420px;
+        text-transform: uppercase;
+        caret-color: white;
+    }
+
+    input::placeholder {
+        color: #222;
+        letter-spacing: 1rem;
+    }
+
+    .message {
+        margin-top: 30px;
+        font-size: 1.2rem;
+        letter-spacing: 4px;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+
+    .win {
+        color: #00ff88;
+        opacity: 1;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+    <input id="codeInput" maxlength="6" placeholder="______" autofocus>
+    <div id="message" class="message">ACCESS GRANTED</div>
+</div>
+
+<script>
+    const correctCode = "OBLIVX";
+    const input = document.getElementById("codeInput");
+    const body = document.body;
+    const message = document.getElementById("message");
+
+    input.addEventListener("input", () => {
+        input.value = input.value.replace(/[^a-zA-Z]/g, "").toUpperCase();
+
+        if (input.value.length === 6) {
+            if (input.value === correctCode) {
+                message.classList.add("win");
+                input.disabled = true;
+            } else {
+                // Flash red
+                body.style.background = "#3a0000";
+
+                setTimeout(() => {
+                    body.style.background = "#000";
+                }, 150);
+
+                input.value = "";
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
