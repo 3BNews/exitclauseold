@@ -25,24 +25,33 @@ document.addEventListener("click", () => {
 function speak(text) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "es-ES";
-    utterance.rate = 0.9;
-    utterance.pitch = 0.7;
+    utterance.rate = 0.85;
+    utterance.pitch = 0.5;
+    utterance.volume = 1;
+
+    const voices = speechSynthesis.getVoices();
+
+    // Try to find a more robotic voice
+    const robotic = voices.find(v =>
+        v.name.toLowerCase().includes("microsoft") ||
+        v.name.toLowerCase().includes("desktop")
+    );
+
+    if (robotic) {
+        utterance.voice = robotic;
+    }
+
     speechSynthesis.speak(utterance);
     return utterance;
 }
 
-function typeText(text, callback) {
-    let i = 0;
-    dialogue.textContent = "";
-    const interval = setInterval(() => {
-        dialogue.textContent += text[i];
-        i++;
-        if (i >= text.length) {
-            clearInterval(interval);
-            if (callback) callback();
-        }
-    }, 40);
+
+function showText(text, callback) {
+    dialogue.textContent = text;
+
+    if (callback) callback();
 }
+
 
 function playSound(src) {
     const s = new Audio(src);
@@ -129,11 +138,22 @@ buttons.forEach(btn => {
 });
 
 function fail() {
-    playSound(beepError);
-    wave = 1;
-    impossibleMode = false;
-    setTimeout(nextWave, 1000);
+    const errorAudio = new Audio(beepError);
+    errorAudio.play();
+
+    // Optional: freeze input immediately
+    buttons.forEach(btn => btn.disabled = true);
+
+    errorAudio.onended = () => {
+        document.body.style.transition = "opacity 0.8s ease";
+        document.body.style.opacity = "0";
+
+        setTimeout(() => {
+            location.reload();
+        }, 800);
+    };
 }
+
 
 function startImpossiblePhase() {
     waveText.textContent = "ONDA 5";
@@ -141,7 +161,7 @@ function startImpossiblePhase() {
 
     surviveTimer = setTimeout(() => {
         win();
-    }, 20000);
+    }, 10000);
 }
 
 function win() {
@@ -152,12 +172,31 @@ function win() {
     speak("Entendiste.");
 }
 
-// Initial TTS + text
-const introText = "Has llegado demasiado lejos. Escucha con atención.";
+const introLines = [
+    "Has llegado demasiado lejos.",
+    "Escucha con atención.",
+    "Esto no es un juego.",
+    "La paciencia es la clave."
+];
 
-typeText(introText, () => {
-    const utter = speak(introText);
-    utter.onend = () => {
+function playDialogue(lines, index = 0) {
+
+    if (index >= lines.length) {
         setTimeout(startSimon, 1500);
+        return;
+    }
+
+    const text = lines[index];
+
+    showText(text); // or typeText if you prefer
+
+    const utter = speak(text);
+
+    utter.onend = () => {
+        setTimeout(() => {
+            playDialogue(lines, index + 1);
+        }, 800); // pause between sentences
     };
-});
+}
+
+playDialogue(introLines);
