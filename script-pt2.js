@@ -41,6 +41,17 @@ function startExperience() {
 // TTS (more robotic & stable)
 //////////////////////////////////////////////////
 
+const voices = speechSynthesis.getVoices();
+
+speechSynthesis.onvoiceschanged = () => {
+    const voices = speechSynthesis.getVoices();
+    console.log("Available voices:");
+    voices.forEach(v => {
+        console.log(v.name, "-", v.lang);
+    });
+};
+
+
 function speak(text) {
     speechSynthesis.cancel(); // prevent stacking
 
@@ -49,6 +60,7 @@ function speak(text) {
     utterance.rate = 0.82;
     utterance.pitch = 0.4;
     utterance.volume = 1;
+    utterance.voice = 
 
     const voices = speechSynthesis.getVoices();
 
