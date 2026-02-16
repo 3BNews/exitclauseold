@@ -41,8 +41,6 @@ function startExperience() {
 // TTS (more robotic & stable)
 //////////////////////////////////////////////////
 
-const voices = speechSynthesis.getVoices();
-
 speechSynthesis.onvoiceschanged = () => {
     const voices = speechSynthesis.getVoices();
     console.log("Available voices:");
@@ -53,28 +51,44 @@ speechSynthesis.onvoiceschanged = () => {
 
 
 function speak(text) {
-    speechSynthesis.cancel(); // prevent stacking
+    speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "es-ES";
     utterance.rate = 0.82;
-    utterance.pitch = 0.4;
+    utterance.pitch = 0.35;
     utterance.volume = 1;
-    utterance.voice = 
 
     const voices = speechSynthesis.getVoices();
 
-    const robotic = voices.find(v =>
-        v.name.toLowerCase().includes("microsoft") ||
-        v.name.toLowerCase().includes("robot") ||
-        v.name.toLowerCase().includes("desktop")
-    );
+    // Priority list (most robotic first)
+    const preferredVoices = [
+        "Microsoft Helena",
+        "Microsoft Sabina",
+        "Microsoft Laura",
+        "Google español"
+    ];
 
-    if (robotic) utterance.voice = robotic;
+    let selectedVoice = null;
+
+    for (let name of preferredVoices) {
+        selectedVoice = voices.find(v => v.name.includes(name));
+        if (selectedVoice) break;
+    }
+
+    // Fallback: any Spanish voice
+    if (!selectedVoice) {
+        selectedVoice = voices.find(v => v.lang.startsWith("es"));
+    }
+
+    if (selectedVoice) {
+        utterance.voice = selectedVoice;
+    }
 
     speechSynthesis.speak(utterance);
     return utterance;
 }
+
 
 //////////////////////////////////////////////////
 // TEXT
