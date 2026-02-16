@@ -141,8 +141,13 @@ function fail() {
     const errorAudio = new Audio(beepError);
     errorAudio.play();
 
-    // Optional: freeze input immediately
     buttons.forEach(btn => btn.disabled = true);
+
+    document.body.style.backgroundColor = "#400";
+    
+    setTimeout(() => {
+        document.body.style.backgroundColor = "#000";
+    }, 150);
 
     errorAudio.onended = () => {
         document.body.style.transition = "opacity 0.8s ease";
@@ -153,6 +158,7 @@ function fail() {
         }, 800);
     };
 }
+
 
 
 function startImpossiblePhase() {
